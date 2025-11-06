@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Basic Login (session cookie demo)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display:flex; min-height:100vh; align-items:center; justify-content:center; background:#f6f8fa; margin:0; }
+    .card { background:white; padding:20px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.08); width:320px; }
+    input { width:100%; padding:8px; margin:8px 0; border:1px solid #ddd; border-radius:4px; }
+    button { width:100%; padding:10px; border:none; border-radius:6px; cursor:pointer; }
+    #status { margin-top:12px; font-size:0.95rem }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>Login</h3>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="username" required />
+      <input type="password" id="password" placeholder="password" required />
+      <button type="submit">Log in</button>
+    </form>
+
+    <div style="margin-top:10px;">
+      <button id="profileBtn" style="margin-bottom:8px;">Check Profile (protected)</button>
+      <button id="logoutBtn">Logout</button>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const status = document.getElementById('status');
+
+    function show(msg, ok=true) {
+      status.textContent = msg;
+      status.style.color = ok ? 'green' : 'crimson';
+    }
+
+    // On login submit
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          show('Logged in. Session cookie set (HttpOnly).');
+        } else {
+          show(data.message || 'Login failed', false);
+        }
+      } catch (err) {
+        console.error(err);
+        show('Network error', false);
+      }
+    });
+
+    // Check profile (protected)
+    document.getElementById('profileBtn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/profile', { method: 'GET', credentials: 'same-origin' });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          show('Authenticated: ' + (data.user.displayName || data.user.username));
+        } else {
+          show('Not authenticated', false);
+        }
+      } catch (err) {
+        console.error(err);
+        show('Network error', false);
+      }
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/logout', { method: 'POST', credentials: 'same-origin' });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          show('Logged out; session cleared.');
+        } else {
+          show(data.message || 'Logout failed', false);
+        }
+      } catch (err) {
+        console.error(err);
+        show('Network error', false);
+      }
+    });
+  </script>
+</body>
+</html>
